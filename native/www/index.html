@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>What's The Move?</title>
+  <style>
+    :root {
+      --bg: #F4F6F8; --card: #FFFFFF; --border: #E2E7EC;
+      --text: #16233B; --muted: #566173; --accent: #0F766E; --accent-strong: #0B5F58;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; min-height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 32px 24px; max-width: 380px; width: 100%;
+      text-align: center; box-shadow: 0 6px 20px rgba(22, 35, 59, 0.09);
+    }
+    .mark {
+      width: 52px; height: 52px; margin: 0 auto 20px; border-radius: 14px;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; font-weight: 800; letter-spacing: -0.02em;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 10px; letter-spacing: -0.01em; }
+    p { color: var(--muted); font-size: 0.95rem; line-height: 1.5; margin-bottom: 24px; }
+    button {
+      width: 100%; height: 48px; border: none; border-radius: 8px;
+      background: var(--accent-strong); color: #fff;
+      font-size: 1rem; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    button:active { background: #094B45; }
+    .detail { margin-top: 16px; font-size: 0.78rem; color: #8A95A6; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="mark">W</div>
+    <h1>Can't reach the room</h1>
+    <p>
+      What's The Move needs a connection to load your rooms. Check your
+      signal or Wi-Fi, then try again.
+    </p>
+    <button type="button" id="retry">Try again</button>
+    <div class="detail" id="target"></div>
+  </div>
+
+  <script>
+    // Capacitor shows this page when the remote server can't be reached
+    // (server.errorPath). Retrying just reloads the configured server URL.
+    document.getElementById('retry').addEventListener('click', function () {
+      var url = (window.Capacitor && window.Capacitor.getServerUrl && window.Capacitor.getServerUrl()) || '/';
+      window.location.href = url;
+    });
+    try {
+      var u = window.Capacitor && window.Capacitor.getServerUrl && window.Capacitor.getServerUrl();
+      if (u) document.getElementById('target').textContent = u;
+    } catch (e) {}
+  </script>
+</body>
+</html>

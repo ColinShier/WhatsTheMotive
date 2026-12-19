@@ -2,6 +2,13 @@
 
 {% block nav_timer %}<span id="phase-timer" class="nav-timer">--:--</span>{% endblock %}
 
+{% block head %}
+  {# Pinned, not @latest, and loaded only here — this is the one page that
+     reorders a list. defer keeps it off the critical path while still
+     guaranteeing it runs before the deferred ranking.js below. #}
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js" defer></script>
+{% endblock %}
+
 {% block content %}
 {% set room = room or {} %}
 {% set suggestions = suggestions or [] %}
@@ -16,7 +23,7 @@
         <p class="eyebrow">Ranking Phase</p>
         <h1 class="page-title">{{ room.get('title', 'Vote') }}</h1>
         <p class="page-subtitle">
-          Drag the suggestions into your preferred order, from best to worst.
+          Drag a suggestion, or use the arrows, to order these from best to worst.
         </p>
       </div>
 
@@ -74,12 +81,17 @@
             <li
               class="rank-item"
               data-id="{{ suggestion.id }}"
-              draggable="true"
             >
               <div class="rank-item__left">
                 <span class="rank-number">{{ loop.index }}</span>
                 <div class="rank-text-wrap">
-                  <p class="rank-text">{{ suggestion.text }}</p>
+                  {# The info button sits with the title so .rank-actions only
+                     carries the two arrows; three 44px controls would crowd
+                     the text off a phone-width row. #}
+                  <div class="rank-text-row">
+                    <p class="rank-text">{{ suggestion.text }}</p>
+                    <button type="button" class="ai-info-btn" data-suggestion-id="{{ suggestion.id }}" aria-label="Show description">i</button>
+                  </div>
                   {% if not room.get('results_anonymous') %}
                   <p class="rank-meta">
                     Added by {{ suggestion.participant_name }}
@@ -92,7 +104,6 @@
               </div>
 
               <div class="rank-actions">
-                <button type="button" class="ai-info-btn" data-suggestion-id="{{ suggestion.id }}" aria-label="Show description">i</button>
                 <button type="button" class="rank-arrow" aria-label="Move up">▲</button>
                 <button type="button" class="rank-arrow" aria-label="Move down">▼</button>
               </div>
@@ -129,6 +140,6 @@
   </div>
 </section>
 
-<script src="{{ url_for('static', filename='js/ranking.js') }}"></script>
-<script src="{{ url_for('static', filename='js/ai-description.js') }}"></script>
+<script src="{{ url_for('static', filename='js/ranking.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ai-description.js') }}" defer></script>
 {% endblock %}

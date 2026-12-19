@@ -18,7 +18,6 @@
 
   const ROOM_CODE = pageData.roomCode || "";
   const POLL_MS = 3000;
-  let draggedItem = null;
 
   // ── Countdown timer ────────────────────────────────────────────
   let deadline = pageData.phaseDeadline ? new Date(pageData.phaseDeadline) : null;
@@ -106,12 +105,6 @@
     submitBtn.textContent = "Submit Ranking";
   }
 
-  function clearDragStates() {
-    getRankItems().forEach((item) => {
-      item.classList.remove("dragging", "drag-over");
-    });
-  }
-
   function animateSwap(a, aRect, b, bRect) {
     const aDelta = aRect.top - a.getBoundingClientRect().top;
     const bDelta = bRect.top - b.getBoundingClientRect().top;
@@ -155,24 +148,6 @@
     }
   }
 
-  function getDropTarget(y) {
-    const candidates = getRankItems().filter((item) => item !== draggedItem);
-
-    return candidates.reduce(
-      (closest, item) => {
-        const box = item.getBoundingClientRect();
-        const offset = y - (box.top + box.height / 2);
-
-        if (offset < 0 && offset > closest.offset) {
-          return { offset, element: item };
-        }
-
-        return closest;
-      },
-      { offset: Number.NEGATIVE_INFINITY, element: null }
-    ).element;
-  }
-
   rankingList.addEventListener("click", (event) => {
     const button = event.target.closest(".rank-arrow");
     if (!button) return;
@@ -184,48 +159,32 @@
     moveItem(item, isUp ? "up" : "down");
   });
 
-  rankingList.addEventListener("dragstart", (event) => {
-    const item = event.target.closest(".rank-item");
-    if (!item) return;
-
-    draggedItem = item;
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", item.dataset.id || "");
-
-    requestAnimationFrame(() => {
-      item.classList.add("dragging");
+  // ── Drag to reorder ────────────────────────────────────────────
+  // Sortable handles mouse and touch alike. This replaced the HTML5
+  // dragstart/dragover/drop handlers, which fire on no touch device at all —
+  // phone users could only ever use the arrows below.
+  //
+  // delayOnTouchOnly + delay is what keeps the page scrollable: a quick
+  // vertical swipe scrolls, a long press picks the row up. A mouse drag stays
+  // immediate.
+  if (window.Sortable) {
+    window.Sortable.create(rankingList, {
+      animation:           180,
+      delay:               120,
+      delayOnTouchOnly:    true,
+      touchStartThreshold: 5,
+      ghostClass:          "sortable-ghost",
+      dragClass:           "dragging",
+      onEnd() {
+        syncRankingState();
+        resetSubmitButton();
+        // The native shell listens for this to fire a haptic tap.
+        document.dispatchEvent(new CustomEvent("wtm:reordered"));
+      },
     });
-  });
-
-  rankingList.addEventListener("dragend", () => {
-    clearDragStates();
-    draggedItem = null;
-    syncRankingState();
-    resetSubmitButton();
-  });
-
-  rankingList.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    if (!draggedItem) return;
-
-    const dropTarget = getDropTarget(event.clientY);
-
-    clearDragStates();
-    draggedItem.classList.add("dragging");
-
-    if (dropTarget) {
-      dropTarget.classList.add("drag-over");
-      rankingList.insertBefore(draggedItem, dropTarget);
-    } else {
-      rankingList.appendChild(draggedItem);
-    }
-  });
-
-  rankingList.addEventListener("drop", (event) => {
-    event.preventDefault();
-    clearDragStates();
-    syncRankingState();
-  });
+  } else {
+    console.warn("[WTM] Sortable failed to load — reorder with the arrows.");
+  }
 
   async function pollStatus() {
     if (!ROOM_CODE) return;

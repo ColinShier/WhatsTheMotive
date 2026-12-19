@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Tints Chrome on Android's address bar to the app surface (--bg). -->
+  <meta name="theme-color" content="#F4F6F8">
   <title>{% block title %}What's The Move?{% endblock %}</title>
 
   <!--
@@ -15,7 +17,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+  {# Native shell bridge (see native/). No-ops in a browser. #}
+  <script src="{{ url_for('static', filename='js/native.js') }}" defer></script>
 
   {% block head %}{% endblock %}
 </head>

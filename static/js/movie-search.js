@@ -130,15 +130,21 @@
     }
   });
 
-  // mousedown (not click) so it fires before the input loses focus.
-  list.addEventListener("mousedown", (e) => {
+  // pointerdown (not click) so it fires before the input loses focus, and
+  // (unlike mousedown) it fires immediately on touch rather than after the tap
+  // completes — on a phone the blur handler below was closing the list first
+  // and swallowing the selection.
+  list.addEventListener("pointerdown", (e) => {
     const item = e.target.closest(".movie-result");
     if (!item) return;
     e.preventDefault();
     choose(Number(item.dataset.index));
   });
 
-  list.addEventListener("mousemove", (e) => {
+  // Hover-highlight is a mouse affordance; a touch would otherwise leave a row
+  // stuck looking active after the list is gone.
+  list.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
     const item = e.target.closest(".movie-result");
     if (item && Number(item.dataset.index) !== active) setActive(Number(item.dataset.index));
   });

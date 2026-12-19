@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">What\'s The Move</string>
+    <string name="title_activity_main">What\'s The Move</string>
+    <string name="package_name">com.whatsthemove.app</string>
+    <string name="custom_url_scheme">com.whatsthemove.app</string>
+</resources>

@@ -94,6 +94,7 @@ body {
   background-color:       var(--bg);
   color:                  var(--text);
   min-height:             100vh;
+  min-height:             100dvh;
   display:                flex;
   flex-direction:         column;
   -webkit-font-smoothing: antialiased;
@@ -165,6 +166,7 @@ body {
   width:       min(1040px, calc(100% - 40px));
   margin:      0 auto;
   min-height:  calc(100vh - 61px);
+  min-height:  calc(100dvh - 61px);
   display:     flex;
   align-items: center;
   padding:     3rem 0 4rem;
@@ -473,6 +475,11 @@ body {
 
 .form > .btn[type="submit"] { margin-top: 1.5rem; }
 
+/* Groups nested in a .form-section get spacing from that section's gap; ones
+   sitting straight on the form (the join page) had none, so the next label sat
+   flush against the field above it. */
+.form > .form__group + .form__group { margin-top: 1rem; }
+
 .form__group {
   display:        flex;
   flex-direction: column;
@@ -489,10 +496,11 @@ body {
   background:    var(--bg-card);
   border:        1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  height:        42px;
+  height:        44px;
   padding:       0 0.75rem;
   font-family:   var(--font-body);
-  font-size:     0.95rem;
+  /* 16px minimum: Safari zooms the page on focus for anything smaller. */
+  font-size:     1rem;
   color:         var(--text);
   outline:       none;
   transition:    border-color 0.15s ease, box-shadow 0.15s ease;
@@ -928,8 +936,13 @@ input[type="checkbox"] {
 .participant-remove {
   background:  none;
   border:      none;
-  padding:     0 0.25rem;
-  margin:      0;
+  width:       44px;
+  height:      44px;
+  display:     inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding:     0;
+  margin:      0 -0.5rem 0 0;
   font-size:   1.25rem;
   line-height: 1;
   color:       var(--text-faint);
@@ -1284,6 +1297,9 @@ input[type="checkbox"] {
   border:          1px solid var(--border);
   cursor:          grab;
   user-select:     none;
+  /* Vertical swipes scroll the page; Sortable's long-press delay takes over
+     from there. Without this the browser can claim the gesture outright. */
+  touch-action:    pan-y;
   transition:      border-color 0.12s ease, background 0.12s ease, opacity 0.12s ease;
 }
 
@@ -1354,6 +1370,15 @@ input[type="checkbox"] {
 
 .rank-text-wrap { min-width: 0; }
 
+/* Title and its info button share a row, so .rank-actions only has to hold
+   the two arrows — three 44px controls would not fit beside the text. */
+.rank-text-row {
+  display:     flex;
+  align-items: center;
+  gap:         0.5rem;
+  min-width:   0;
+}
+
 .rank-text {
   margin:      0;
   font-size:   0.95rem;
@@ -1388,13 +1413,13 @@ input[type="checkbox"] {
 }
 
 .rank-arrow {
-  width:         34px;
-  height:        34px;
+  width:         44px;
+  height:        44px;
   background:    var(--bg-elevated);
   border:        1px solid var(--border);
   border-radius: var(--radius-sm);
   color:         var(--text-muted);
-  font-size:     0.85rem;
+  font-size:     0.95rem;
   font-weight:   600;
   cursor:        pointer;
   display:       flex;
@@ -1607,6 +1632,44 @@ input[type="checkbox"] {
   .lobby-stats       { grid-template-columns: 1fr; }
   .winner-card__text { font-size: 1.6rem; }
   .rank-author       { display: none; }
+
+  /* Reclaim the side gutters and the generous desktop padding. */
+  .container         { width: min(1100px, calc(100% - 24px)); }
+  .panel             { padding: 18px; }
+  .page--lobby,
+  .page--voting      { padding: 24px 0 48px; }
+
+  /* Desktop display sizes are oversized on a ~390px screen. */
+  .lobby-title       { font-size: 1.75rem; }
+  .room-code         { font-size: 1.6rem; }
+  .page-title        { font-size: 1.6rem; }
+
+  /* Every control a thumb has to hit clears 44px. */
+  .btn--small        { height: 44px; }
+
+  /* The title column was being squeezed to ~90px, because .rank-item__left
+     sized to its content instead of taking the space left over. Flexing it is
+     what makes 44px arrows affordable on a phone; stacking them vertically
+     only pinned every row to the height of the arrows (116px, however short
+     the title) without reducing how often titles wrapped. */
+  .rank-item         { padding: 12px; gap: 10px; }
+  .rank-item__left   { flex: 1 1 auto; gap: 10px; min-width: 0; }
+  .rank-number       { width: 28px; height: 28px; font-size: 0.78rem; }
+
+  /* The 800px block above top-aligns these for the old desktop layout. */
+  .rank-item,
+  .rank-item__left   { align-items: center; }
+
+  /* Submit stays reachable however long the list of suggestions runs. */
+  .voting-actions {
+    position:      sticky;
+    bottom:        0;
+    z-index:       5;
+    margin:        16px -18px -18px;
+    padding:       12px 18px calc(12px + env(safe-area-inset-bottom));
+    background:    var(--bg-card);
+    border-top:    1px solid var(--border);
+  }
 }
 
 .participant-avatar--img {
@@ -1636,7 +1699,15 @@ input[type="checkbox"] {
   justify-content: center;
   cursor:          pointer;
   flex-shrink:     0;
+  position:        relative;
   transition:      color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+/* The circle stays 26px; only the touch target grows to 44px. */
+.ai-info-btn::after {
+  content:       "";
+  position:      absolute;
+  inset:         -9px;
+  border-radius: 50%;
 }
 .ai-info-btn:hover {
   color:         var(--bg-card);
@@ -1828,9 +1899,60 @@ input[type="checkbox"] {
 }
 
 .btn--small {
-  height:    34px;
+  height:    36px;
   padding:   0 0.85rem;
   font-size: 0.85rem;
+}
+
+/* ── Native shell (Capacitor) ───────────────────────────────────
+   Applied only when native.js finds a Capacitor WebView, so none of
+   this reaches the web app. The WebView runs edge to edge, so the
+   app has to inset itself around the notch and home indicator.
+   ──────────────────────────────────────────────────────────── */
+html.native .site-nav {
+  padding-top: env(safe-area-inset-top);
+}
+
+html.native main {
+  padding-left:   env(safe-area-inset-left);
+  padding-right:  env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* The sticky submit bar sits on the home indicator otherwise. */
+html.native .voting-actions {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+
+/* A WebView has no URL bar to show where you are, and no reload. */
+html.native {
+  -webkit-user-select: none;
+  user-select:         none;
+  -webkit-touch-callout: none;
+}
+html.native input,
+html.native textarea {
+  -webkit-user-select: text;
+  user-select:         text;
+}
+
+/* Rubber-band scrolling past the end reveals the WebView behind the page. */
+html.native body {
+  overscroll-behavior-y: none;
+}
+
+.native-offline-banner {
+  position:       fixed;
+  left:           0;
+  right:          0;
+  bottom:         0;
+  z-index:        2000;
+  padding:        0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
+  background:     var(--danger);
+  color:          #ffffff;
+  font-size:      0.88rem;
+  font-weight:    700;
+  text-align:     center;
 }
 
 /* ── Reduced motion — settle transforms/animations/glow ─────── */
@@ -1908,7 +2030,7 @@ input[type="checkbox"] {
   list-style:    none;
   margin:        0;
   padding:       6px;
-  max-height:    360px;
+  max-height:    min(360px, 50dvh);
   overflow-y:    auto;
   background:    var(--bg-card);
   border:        1px solid var(--border);
