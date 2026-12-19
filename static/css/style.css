@@ -1824,7 +1824,12 @@ input[type="checkbox"] {
 
 .avatar-grid {
   display:               grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* minmax(0, …) not 1fr: a bare 1fr is minmax(auto, 1fr), and the "auto"
+     floor is the track's min-content — which for these <img>s is their
+     intrinsic width (up to 989px). WebKit honours that floor, so on iOS the
+     four tracks were laid out at 365px inside a 285px grid and the last
+     column fell off the side of the modal. Chromium hid the bug. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap:                   12px;
   width:                 100%;
 }
@@ -1836,6 +1841,13 @@ input[type="checkbox"] {
   cursor:        pointer;
   transition:    border-color 0.15s, transform 0.15s;
   aspect-ratio:  1;
+  /* Same root cause: as a grid and flex container this box inherits an
+     automatic minimum from the image inside, which beat aspect-ratio in
+     WebKit and rendered every tile 82x102 instead of square — each one
+     spilling ~20px past its row and onto the Confirm button. */
+  min-width:     0;
+  min-height:    0;
+  overflow:      hidden;
   display:       flex;
   align-items:   center;
   justify-content: center;
@@ -1851,6 +1863,8 @@ input[type="checkbox"] {
 .avatar-option__img {
   width:         100%;
   height:        100%;
+  min-width:     0;
+  min-height:    0;
   object-fit:    contain;
   border-radius: 10px;
 }
