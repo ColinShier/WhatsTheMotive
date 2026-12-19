@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone, timedelta
 from better_profanity import profanity
 from flask import (
@@ -1263,4 +1264,7 @@ def handle_unexpected_error(e):
 # ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    # Port is configurable because macOS Control Center (AirPlay Receiver)
+    # listens on *:5000, which shadows a 127.0.0.1-only bind for anything
+    # resolving localhost to ::1 — a browser gets AirPlay's 403, not Flask.
+    app.run(debug=True, port=int(os.environ.get("PORT", 5000)))

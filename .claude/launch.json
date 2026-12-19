@@ -3,9 +3,10 @@
   "configurations": [
     {
       "name": "wtm-dev",
-      "runtimeExecutable": "python",
+      "runtimeExecutable": "venv/bin/python",
       "runtimeArgs": ["app.py"],
-      "port": 5000
+      "env": { "PORT": "5050" },
+      "port": 5050
     }
   ]
 }
