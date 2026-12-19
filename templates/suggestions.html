@@ -2,7 +2,7 @@
 
 {% block title %}Suggestions — {{ room.title }} — WTM{% endblock %}
 
-{% block nav_timer %}<span id="phase-timer" class="nav-timer">--:--</span>{% endblock %}
+{% block nav_timer %}<span id="phase-timer" class="nav-timer"{% if not phase_deadline %} hidden{% endif %}>--:--</span>{% endblock %}
 
 {% block content %}
 
@@ -39,7 +39,8 @@
   <div class="lobby-stats">
     <div class="stat-card">
       <span class="stat-card__value">{{ slots_used }}</span>
-      <span class="stat-card__label">of {{ slots_total }} submitted</span>
+      {# Preset rooms have no per-person cap, so there is no "of N" to show. #}
+      <span class="stat-card__label">{% if room.room_mode == 'preset' %}option{{ '' if slots_used == 1 else 's' }} added{% else %}of {{ slots_total }} submitted{% endif %}</span>
     </div>
     {% if room.room_mode == 'open' %}
     <div class="stat-card">
@@ -245,6 +246,9 @@
 
   function updateTimer() {
     if (!deadline || !timerEl) return;
+    // Preset rooms start with no deadline and the element renders hidden;
+    // reveal it if polling later hands us one.
+    if (timerEl.hidden) timerEl.hidden = false;
     const nowServer = Date.now() + serverOffset;
     const remaining = Math.max(0, Math.floor((deadline - nowServer) / 1000));
     const m = Math.floor(remaining / 60);

@@ -206,14 +206,21 @@ def get_done_participants(room_id: str) -> set[str]:
 def has_everyone_suggested(
     room_id: str,
     participants: list[dict],
-    suggestions_per_person: int,
+    suggestions_per_person: int | None,
     suggestions: list[dict] | None = None,
 ) -> bool:
     """Return True if every participant has hit their cap (or opted out with >=1) AND total >= 2.
 
     Pass ``suggestions`` when the caller already has them, to skip a query.
+
+    ``suggestions_per_person`` is None in preset rooms, which have no cap.
     """
     if not participants:
+        return False
+    # Preset: only the host adds options, and they start voting explicitly,
+    # so there is no cap to auto-advance on. Comparing against None here
+    # raised TypeError on every add in a preset room.
+    if suggestions_per_person is None:
         return False
     counts = get_suggestion_counts(room_id, suggestions)
     done = get_done_participants(room_id)

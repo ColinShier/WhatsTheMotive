@@ -96,12 +96,23 @@ def _phase_deadline(room: dict) -> str | None:
     started = room.get("phase_started_at")
     if not started:
         return None
-    timer_secs = min(room.get("suggestions_per_person", 1), 5) * 60
+    # NULL for preset rooms, where there is no per-person cap. The default in
+    # .get() never fired: the key is present, its value is just None, so this
+    # raised TypeError and every preset room 500'd once the host started it.
+    per_person = room.get("suggestions_per_person")
+
     if room.get("phase") == "voting":
         # Ranking every movie takes longer than adding one, so give voting
         # at least 3 minutes regardless of suggestions_per_person.
-        timer_secs = max(timer_secs, 180)
-    dt =datetime.fromisoformat(started.replace("Z", "+00:00"))
+        timer_secs = max(min(per_person or 1, 5) * 60, 180)
+    elif per_person is None:
+        # Preset: the host adds every option and presses "Lock Options &
+        # Start Voting" when ready, so there is nothing to count down.
+        return None
+    else:
+        timer_secs = min(per_person, 5) * 60
+
+    dt = datetime.fromisoformat(started.replace("Z", "+00:00"))
     return (dt + timedelta(seconds=timer_secs)).isoformat()
 
 
