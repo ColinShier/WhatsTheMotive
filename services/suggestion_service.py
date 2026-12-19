@@ -1,4 +1,12 @@
+from postgrest.exceptions import APIError
+
 from services.supabase_client import supabase
+
+
+def _normalise(text: str) -> str:
+    """Fold a suggestion for comparison: trim, collapse runs of whitespace,
+    and ignore case, so "Dune " and "dune" count as the same entry."""
+    return " ".join(text.split()).casefold()
 
 
 # ---------------------------------------------------------------------------
@@ -53,14 +61,23 @@ def add_suggestion(
     if room.get("room_mode") == "preset" and participant_name != room.get("host_name"):
         raise ValueError("This room is in preset mode. Only the host can add options.")
 
+    existing = get_suggestions_by_participant(room_id, participant_name)
+
     # In open mode, enforce the per-person cap
     if room.get("room_mode", "open") == "open":
-        existing = get_suggestions_by_participant(room_id, participant_name)
         if len(existing) >= room["suggestions_per_person"]:
             raise ValueError(
                 f"You've already submitted all {room['suggestions_per_person']} "
                 f"of your suggestion(s)."
             )
+
+    # Reject a repeat of something this person already added. Tapping "Add"
+    # twice before the page navigates posts the form twice; this catches the
+    # second one. It cannot catch two genuinely simultaneous requests — the
+    # unique index from migrations/005 does that, and the insert below turns
+    # its error into this same message.
+    if any(_normalise(prev.get("text", "")) == _normalise(text) for prev in existing):
+        raise ValueError("You've already added that one.")
 
     row = {
         "room_id":          room_id,
@@ -70,7 +87,14 @@ def add_suggestion(
     if poster_url:
         row["poster_url"] = poster_url
 
-    resp = supabase.table("suggestions").insert(row).execute()
+    try:
+        resp = supabase.table("suggestions").insert(row).execute()
+    except APIError as exc:
+        # 23505 = unique_violation. Reached only when two requests race past
+        # the check above, which is exactly the double-tap case.
+        if getattr(exc, "code", "") == "23505" or "duplicate key" in str(exc).lower():
+            raise ValueError("You've already added that one.") from exc
+        raise
 
     if not resp.data:
         raise RuntimeError("Failed to save suggestion — Supabase returned no data.")

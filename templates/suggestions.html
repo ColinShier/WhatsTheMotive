@@ -375,6 +375,43 @@
   }
 
   setInterval(refreshSuggestions, POLL_MS);
+
+  // ── Guard against a double tap on Add ──────────────────────────
+  // The page does a full POST + redirect, and on a slow connection that
+  // leaves the button live long enough to press again — which posted the
+  // form twice and added the suggestion twice. The server rejects the
+  // repeat too; this stops the second request being made at all.
+  (function () {
+    const form = document.querySelector('.suggestion-form');
+    if (!form) return;
+
+    const btn = form.querySelector('button[type="submit"]');
+    const label = btn ? btn.textContent : '';
+    let submitting = false;
+
+    form.addEventListener('submit', (event) => {
+      if (submitting) {
+        event.preventDefault();
+        return;
+      }
+      submitting = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Adding\u2026';
+      }
+    });
+
+    // Safari restores this page from the back/forward cache with the DOM
+    // exactly as it was left, so the button would come back still disabled.
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      submitting = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+    });
+  })();
 </script>
 <script src="{{ url_for('static', filename='js/ai-description.js') }}"></script>
 {% if movie_search %}
